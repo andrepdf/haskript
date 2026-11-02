@@ -12,5 +12,13 @@ library
     import:             warnings
     hs-source-dirs:     lib
     default-language:   GHC2024
-    build-depends:      base
+
+    build-depends:      base,
+                        containers,
+                        ghc-boot,
+                        ghci,
+                        mtl
+
     exposed-modules:    Haskript
+                        Haskript.Compiler
+                        Haskript.Compiler.Monad
