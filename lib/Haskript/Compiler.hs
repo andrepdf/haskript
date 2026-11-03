@@ -61,7 +61,10 @@ toBCO arity comp = do
             let instrs' =
                     if arity == 0
                         then instrs ++ [Enter]
-                        else instrs ++ [Slide 1 (fromIntegral arity), Enter]
+                        else
+                            let keep = fromIntegral (stackFinalWords instrs)
+                                delete = fromIntegral arity
+                             in instrs ++ [Slide keep delete, Enter]
                 bitmap = [0] -- TODO
                 lits = globalLits global'
                 ptrs = globalPtrs global'

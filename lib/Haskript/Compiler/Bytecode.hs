@@ -5,6 +5,7 @@
 module Haskript.Compiler.Bytecode
     ( Instr(..)
     , assemble
+    , stackFinalWords
     ) where
 
 import Data.Word
@@ -39,3 +40,20 @@ encode = \case
 
 assemble :: [Instr] -> [Word16]
 assemble = concatMap encode
+
+instrStackEffect :: Instr -> Int
+instrStackEffect = \case
+    PushU _ count   -> fromIntegral count
+    PushL _         -> 1
+    PushG _         -> 1
+    Pack _ count    -> 1 - fromIntegral count
+    ApplyP          -> 1
+    AllocAP _       -> 1
+    MakeAP _ count  -> - (1 + fromIntegral count)
+    AllocPAP _ _    -> 1
+    MakePAP _ count -> - (1 + fromIntegral count)
+    Slide _ delete  -> - (fromIntegral delete)
+    Enter           -> -1
+
+stackFinalWords :: [Instr] -> Int
+stackFinalWords = sum . fmap instrStackEffect
