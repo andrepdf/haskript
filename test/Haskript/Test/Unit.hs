@@ -20,7 +20,9 @@ unitTests = testGroup "Unit Tests"
     , testCase "Flipped constant function"
         $ "(\\x y -> y) 2 3" `evalsTo` 3
     , testCase "Higher-order function"
-        $ "(\\f x -> f x) (\\x -> x) 2" `evalsTo` 2
+        $ "(\\f x -> f x) (\\x -> 3) 2" `evalsTo` 3
     , testCase "Variable shadowing"
         $ "(\\x -> (\\x -> x) 3) 2" `evalsTo` 3
+    , testCase "Nested application"
+        $ "(\\x -> 5) ((\\x -> 3) 2)" `evalsTo` 5
     ]

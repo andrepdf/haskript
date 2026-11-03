@@ -19,6 +19,23 @@ pushVar key offset = addScope offset $ compExpr (VarE key)
 pushVars :: [String] -> CompM [Instr]
 pushVars fvs = concat <$> traverse (uncurry pushVar) (zip fvs [1..])
 
+needsWrap :: Expr -> Bool
+needsWrap = \case
+    AppE _ _ -> True
+    _        -> False
+
+wrapExpr :: Expr -> CompM [Instr]
+wrapExpr expr = do
+    let fvsSet = exprFVs expr
+        fvsLen = fromIntegral (length fvsSet)
+        fvs = toList fvsSet
+    fvsCode <- pushVars fvs
+    bcoPtr <- toBCOPtr 0 $ foldr withLocalS (compExpr expr) fvs
+    bcoIdx <- insertPtr bcoPtr
+    pure $ [AllocAP fvsLen]
+        ++ fvsCode
+        ++ [PushG bcoIdx, MakeAP (fvsLen + 1) fvsLen]
+
 compExpr :: Expr -> CompM [Instr]
 compExpr = \case
     LitE val -> do
@@ -47,7 +64,7 @@ compExpr = \case
                     ++ fvsCode
                     ++ [PushG lamIdx, MakePAP (fvsLen + 1) fvsLen]
     AppE lhs rhs -> do
-        rhsCode <- compExpr rhs
+        rhsCode <- if needsWrap rhs then wrapExpr rhs else compExpr rhs
         lhsCode <- addScope 2 (compExpr lhs)
         pure $ rhsCode ++ [ApplyP] ++ lhsCode
 
