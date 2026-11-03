@@ -35,3 +35,20 @@ library
                         Haskript.Compiler.Monad
                         Haskript.Compiler.Object
                         Haskript.Compiler.Utility
+
+test-suite haskript-test
+    import:             warnings
+    hs-source-dirs:     test
+    main-is:            Main.hs
+    type:               exitcode-stdio-1.0
+
+    default-language:   GHC2024
+    default-extensions: OverloadedStrings
+
+    build-depends:      base,
+                        haskript,
+                        tasty,
+                        tasty-hunit,
+                        text
+
+    other-modules:      Haskript.Test.Unit
