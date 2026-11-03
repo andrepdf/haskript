@@ -3,6 +3,8 @@ module Haskript.Compiler (compile, evalBCO) where
 import Control.Monad.Except
 import Control.Monad.Reader
 import Control.Monad.State
+import Data.Foldable
+import Data.Word
 import GHCi.ResolvedBCO
 
 import Haskript.Syntax
@@ -10,6 +12,12 @@ import Haskript.Compiler.Bytecode
 import Haskript.Compiler.Monad
 import Haskript.Compiler.Object
 import Haskript.Compiler.Utility
+
+pushVar :: String -> Word16 -> CompM [Instr]
+pushVar key offset = addScope offset $ compExpr (VarE key)
+
+pushVars :: [String] -> CompM [Instr]
+pushVars fvs = concat <$> traverse (uncurry pushVar) (zip fvs [1..])
 
 compExpr :: Expr -> CompM [Instr]
 compExpr = \case
@@ -22,9 +30,22 @@ compExpr = \case
             LocalS off  -> pure [PushL off]
             GlobalS idx -> pure [PushG idx]
     LamE key body -> do
-        lamPtr <- toBCOPtr 1 $ withLocalS key (compExpr body)
-        lamIdx <- insertPtr lamPtr
-        pure [PushG lamIdx]
+        let fvsSet = exprFVs (LamE key body)
+            fvsLen = fromIntegral (length fvsSet)
+            fvs = toList fvsSet
+        if null fvs
+            then do
+                lamPtr <- toBCOPtr 1 $ withLocalS key (compExpr body)
+                lamIdx <- insertPtr lamPtr
+                pure [PushG lamIdx]
+            else do
+                fvsCode <- pushVars fvs
+                lamPtr <- toBCOPtr (fromIntegral fvsLen + 1)
+                         $ foldr withLocalS (compExpr body) (key : fvs)
+                lamIdx <- insertPtr lamPtr
+                pure $ [AllocPAP 1 fvsLen]
+                    ++ fvsCode
+                    ++ [PushG lamIdx, MakePAP (fvsLen + 1) fvsLen]
     AppE lhs rhs -> do
         rhsCode <- compExpr rhs
         lhsCode <- addScope 2 (compExpr lhs)
@@ -40,14 +61,14 @@ toBCO arity comp = do
             let instrs' =
                     if arity == 0
                         then instrs ++ [Enter]
-                        else instrs ++ [Slide 1 1, Enter]
-                bitmap = [] -- TODO
+                        else instrs ++ [Slide 1 (fromIntegral arity), Enter]
+                bitmap = [0] -- TODO
                 lits = globalLits global'
                 ptrs = globalPtrs global'
-             in pure $ makeBCO arity instrs' bitmap lits ptrs
+             in pure (makeBCO arity instrs' bitmap lits ptrs)
 
 toBCOPtr :: Int -> CompM [Instr] -> CompM ResolvedBCOPtr
-toBCOPtr arity comp = fmap ResolvedBCOPtrBCO (toBCO arity comp)
+toBCOPtr arity comp = ResolvedBCOPtrBCO <$> toBCO arity comp
 
 compile :: Expr -> Either String ResolvedBCO
 compile expr =
