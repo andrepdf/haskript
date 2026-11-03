@@ -52,3 +52,15 @@ test-suite haskript-test
                         text
 
     other-modules:      Haskript.Test.Unit
+
+executable haskript-repl
+    import:             warnings
+    hs-source-dirs:     repl
+    main-is:            Main.hs
+
+    default-language:   GHC2024
+
+    build-depends:      base,
+                        haskeline,
+                        haskript,
+                        text
