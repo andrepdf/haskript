@@ -1,4 +1,4 @@
-module Haskript.Compiler (compile) where
+module Haskript.Compiler (compile, evalBCO) where
 
 import Control.Monad.Except
 import Control.Monad.Reader

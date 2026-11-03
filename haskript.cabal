@@ -13,7 +13,8 @@ library
     hs-source-dirs:     lib
 
     default-language:   GHC2024
-    default-extensions: MagicHash
+    default-extensions: OverloadedStrings
+                        MagicHash
                         UnboxedTuples
 
     build-depends:      array,
@@ -21,10 +22,14 @@ library
                         containers,
                         ghc-boot,
                         ghci,
-                        mtl
+                        megaparsec,
+                        mtl,
+                        text
 
     exposed-modules:    Haskript
                         Haskript.Syntax
+                        Haskript.Parser
+                        Haskript.Parser.Lexer
                         Haskript.Compiler
                         Haskript.Compiler.Bytecode
                         Haskript.Compiler.Monad
