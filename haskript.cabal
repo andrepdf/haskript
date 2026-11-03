@@ -11,14 +11,22 @@ common warnings
 library
     import:             warnings
     hs-source-dirs:     lib
-    default-language:   GHC2024
 
-    build-depends:      base,
+    default-language:   GHC2024
+    default-extensions: MagicHash
+                        UnboxedTuples
+
+    build-depends:      array,
+                        base,
                         containers,
                         ghc-boot,
                         ghci,
                         mtl
 
     exposed-modules:    Haskript
+                        Haskript.Syntax
                         Haskript.Compiler
+                        Haskript.Compiler.Bytecode
                         Haskript.Compiler.Monad
+                        Haskript.Compiler.Object
+                        Haskript.Compiler.Utility

@@ -6,6 +6,7 @@ module Haskript.Compiler.Monad
     , emptyGlobal
     , CompM
     , runCompM
+    , addScope
     , withLocalS
     , withGlobalS
     , lookupSymbol
@@ -64,6 +65,11 @@ newtype CompM a = CompM
 runCompM :: Local -> Global -> CompM a -> Either String (a, Global)
 runCompM local_ global =
     runExcept . flip runStateT global . flip runReaderT local_ . unCompM
+
+addScope :: Word16 -> CompM a -> CompM a
+addScope num = local $ \local_ ->
+    let symbolTable = localSymbolTable local_
+     in local_ { localSymbolTable = Map.map (addLocalS num) symbolTable }
 
 withLocalS :: String -> CompM a -> CompM a
 withLocalS key = local $ \local_ ->
