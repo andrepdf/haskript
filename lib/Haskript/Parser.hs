@@ -17,17 +17,27 @@ lamE = do
     reservedOp "\\"
     keys <- some identifier
     reservedOp "->"
-    body <- pExpr
+    body <- expression
     pure (foldr LamE body keys)
 
-atom :: Parser Expr
-atom = choice [litE, varE, lamE, parens pExpr]
+letE :: Parser Expr
+letE = do
+    reservedId "let"
+    key : keys <- some identifier
+    reservedOp "="
+    bind <- expression
+    reservedId "in"
+    body <- expression
+    pure $ LetE key (foldr LamE bind keys) body
 
-pExpr :: Parser Expr
-pExpr = foldl1 AppE <$> some atom
+atom :: Parser Expr
+atom = choice [litE, varE, lamE, letE, parens expression]
+
+expression :: Parser Expr
+expression = foldl1 AppE <$> some atom
 
 parse :: Text -> Either String Expr
 parse text =
-    case runParser (space *> pExpr <* eof) "" text of
+    case runParser (space *> expression <* eof) "" text of
         Left err   -> Left (errorBundlePretty err)
         Right expr -> Right expr

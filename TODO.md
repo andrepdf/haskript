@@ -1,7 +1,7 @@
 # TODO
 
 ## High Priority
-- [ ] let expressions
+- [X] let expressions
 - [ ] external haskell objects
 - [ ] case expressions
 - [ ] recursion
@@ -9,6 +9,6 @@
 - [ ] example program
 
 ## Low Priority
-- [ ] REPL
+- [X] REPL
 - [ ] property tests
 - [ ] more primitive types

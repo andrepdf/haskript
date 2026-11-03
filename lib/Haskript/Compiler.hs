@@ -39,8 +39,8 @@ wrapExpr expr = do
 compExpr :: Expr -> CompM [Instr]
 compExpr = \case
     LitE val -> do
-        litIdx <- insertLit (fromIntegral val)
         conIdx <- insertLit intEC
+        litIdx <- insertLit (fromIntegral val)
         pure [PushU litIdx 1, Pack conIdx 1]
     VarE key ->
         lookupSymbol key >>= \case
@@ -52,21 +52,35 @@ compExpr = \case
             fvs = toList fvsSet
         if null fvs
             then do
-                lamPtr <- toBCOPtr 1 $ withLocalS key (compExpr body)
-                lamIdx <- insertPtr lamPtr
-                pure [PushG lamIdx]
+                -- no free variables: compile BCO directly
+                bcoPtr <- toBCOPtr 1 $ withLocalS key (compExpr body)
+                bcoIdx <- insertPtr bcoPtr
+                pure [PushG bcoIdx]
             else do
+                -- has free variables: capture and push them into a PAP
                 fvsCode <- pushVars fvs
-                lamPtr <- toBCOPtr (fromIntegral fvsLen + 1)
+                bcoPtr <- toBCOPtr (fromIntegral fvsLen + 1)
                          $ foldr withLocalS (compExpr body) (key : fvs)
-                lamIdx <- insertPtr lamPtr
+                bcoIdx <- insertPtr bcoPtr
                 pure $ [AllocPAP 1 fvsLen]
                     ++ fvsCode
-                    ++ [PushG lamIdx, MakePAP (fvsLen + 1) fvsLen]
+                    ++ [PushG bcoIdx, MakePAP (fvsLen + 1) fvsLen]
     AppE lhs rhs -> do
+        -- ensure correct aplication order by wrapping rhs
         rhsCode <- if needsWrap rhs then wrapExpr rhs else compExpr rhs
         lhsCode <- addScope 2 (compExpr lhs)
         pure $ rhsCode ++ [ApplyP] ++ lhsCode
+    LetE key bind body -> do
+        -- ensure the compiled bind generates only 1 stack word
+        bindCode <- if needsWrap bind then compExpr bind else compExpr bind
+        case bindCode of
+            [PushG bcoIdx] -> do
+                bodyCode <- withGlobalS key bcoIdx (compExpr body)
+                pure bodyCode
+            _ -> do
+                bodyCode <- withLocalS key (compExpr body)
+                let keep = fromIntegral (stackFinalWords bodyCode)
+                pure $ bindCode ++ bodyCode ++ [Slide keep 1]
 
 toBCO :: Int -> CompM [Instr] -> CompM ResolvedBCO
 toBCO arity comp = do

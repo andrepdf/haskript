@@ -37,16 +37,21 @@ decimal :: Parser Int
 decimal = lexeme (read <$> some C.digitChar)
 
 identifier :: Parser String
-identifier = lexeme $ do
+identifier = try . lexeme $ do
     x <- C.lowerChar
     xs <- many (C.alphaNumChar <|> C.char '_')
-    pure (x : xs)
+    if x : xs `elem` reservedIds
+        then empty
+        else pure (x : xs)
 
 reservedId :: Text -> Parser ()
 reservedId key = lexeme $ do
     _ <- C.string key
     notFollowedBy (C.alphaNumChar <|> C.char '_')
     pure ()
+
+reservedIds :: [String]
+reservedIds = ["let", "in"]
 
 opChar :: Parser Char
 opChar = oneOf (":!#$%&*+./<=>?@\\^|-~" :: String)

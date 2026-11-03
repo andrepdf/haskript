@@ -21,8 +21,18 @@ unitTests = testGroup "Unit Tests"
         $ "(\\x y -> y) 2 3" `evalsTo` 3
     , testCase "Higher-order function"
         $ "(\\f x -> f x) (\\x -> 3) 2" `evalsTo` 3
-    , testCase "Variable shadowing"
+    , testCase "Shadowing"
         $ "(\\x -> (\\x -> x) 3) 2" `evalsTo` 3
     , testCase "Nested application"
         $ "(\\x -> 5) ((\\x -> 3) 2)" `evalsTo` 5
+    , testCase "(Let) Identity function"
+        $ "let i x = x in i 2" `evalsTo` 2
+    , testCase "(Let) Constant function"
+        $ "let c x y = x in c 2 3" `evalsTo` 2
+    , testCase "(Let) Higher-order function"
+        $ "let h f x = f x in h (\\x -> 3) 2" `evalsTo` 3
+    , testCase "(Let) Compose function"
+        $ "let c f g x = f (g x) in c (\\x -> 5) (\\x -> 3) 2" `evalsTo` 5
+    , testCase "(Let) Shadowing"
+        $ "let x = 2 in let x = 3 in x" `evalsTo` 3
     ]
