@@ -23,8 +23,9 @@ pushVars fvs = concat <$> traverse (uncurry pushVar) (zip fvs [1..])
 
 needsWrap :: Expr -> Bool
 needsWrap = \case
-    AppE _ _ -> True
-    _        -> False
+    AppE _ _   -> True
+    LetE _ _ _ -> True
+    _          -> False
 
 wrapExpr :: Expr -> CompM [Instr]
 wrapExpr expr = do
@@ -75,7 +76,7 @@ compExpr = \case
         pure $ rhsCode ++ [ApplyP] ++ lhsCode
     LetE key bind body -> do
         -- ensure the compiled bind generates only 1 stack word
-        bindCode <- if needsWrap bind then compExpr bind else compExpr bind
+        bindCode <- if needsWrap bind then wrapExpr bind else compExpr bind
         case bindCode of
             [PushG bcoIdx] -> do
                 bodyCode <- withGlobalS key bcoIdx (compExpr body)

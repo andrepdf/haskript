@@ -35,4 +35,8 @@ unitTests = testGroup "Unit Tests"
         $ "let c f g x = f (g x) in c (\\x -> 5) (\\x -> 3) 2" `evalsTo` 5
     , testCase "(Let) Shadowing"
         $ "let x = 2 in let x = 3 in x" `evalsTo` 3
+    , testCase "(Let) Binding and body as applications"
+        $ "let x = (\\x -> 3) 2 in (\\x -> 5) x" `evalsTo` 5
+    , testCase "(Let) Nested binding"
+        $ "let x = (let y = 2 in (\\x -> 3) y) in (\\x -> 5) x" `evalsTo` 5
     ]
