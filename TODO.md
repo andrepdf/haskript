@@ -2,7 +2,7 @@
 
 ## High Priority
 - [X] let expressions
-- [ ] external haskell objects
+- [X] external haskell objects
 - [ ] case expressions
 - [ ] recursion
 - [ ] algebraic data types

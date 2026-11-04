@@ -1,5 +1,6 @@
 module Haskript.Parser (parse) where
 
+import Control.Monad.Combinators.Expr
 import Data.Text (Text)
 import Text.Megaparsec hiding (parse)
 
@@ -30,11 +31,39 @@ letE = do
     body <- expression
     pure $ LetE key (foldr LamE bind keys) body
 
+listE :: Parser Expr
+listE = do
+    reservedOp "["
+    exprs <- expression `sepBy` reservedOp ","
+    reservedOp "]"
+    pure $ foldr (AppE . AppE (VarE ":")) (VarE "[]") exprs
+
 atom :: Parser Expr
-atom = choice [litE, varE, lamE, letE, parens expression]
+atom = choice [litE, varE, lamE, letE, listE, parens expression]
+
+term :: Parser Expr
+term = foldl1 AppE <$> some atom
+
+prefix :: Text -> String -> Operator Parser Expr
+prefix op key = Prefix $ reservedOp op >> pure (AppE (VarE key))
+
+infixL :: Text -> String -> Operator Parser Expr
+infixL op key = InfixL $ reservedOp op >> pure (AppE . AppE (VarE key))
+
+infixR :: Text -> String -> Operator Parser Expr
+infixR op key = InfixR $ reservedOp op >> pure (AppE . AppE (VarE key))
+
+table :: [[Operator Parser Expr]]
+table = [ [ prefix "-" "0-" ]
+        , [ infixL "*" "*"
+          , infixL "/" "/" ]
+        , [ infixL "+" "+"
+          , infixL "-" "-" ]
+        , [ infixR ":" ":" ]
+        ]
 
 expression :: Parser Expr
-expression = foldl1 AppE <$> some atom
+expression = makeExprParser term table
 
 parse :: Text -> Either String Expr
 parse text =

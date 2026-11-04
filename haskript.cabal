@@ -24,6 +24,7 @@ library
                         ghci,
                         megaparsec,
                         mtl,
+                        parser-combinators,
                         text
 
     exposed-modules:    Haskript
@@ -35,6 +36,7 @@ library
                         Haskript.Compiler.Monad
                         Haskript.Compiler.Object
                         Haskript.Compiler.Utility
+                        Haskript.Library
 
 test-suite haskript-test
     import:             warnings
@@ -63,4 +65,5 @@ executable haskript-repl
     build-depends:      base,
                         haskeline,
                         haskript,
+                        recover-rtti,
                         text

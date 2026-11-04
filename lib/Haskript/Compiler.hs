@@ -3,15 +3,17 @@ module Haskript.Compiler (compile, evalBCO) where
 import Control.Monad.Except
 import Control.Monad.Reader
 import Control.Monad.State
-import Data.Foldable
 import Data.Word
+import GHC.Data.SizedSeq
+import GHC.Exts
 import GHCi.ResolvedBCO
 
-import Haskript.Syntax
 import Haskript.Compiler.Bytecode
 import Haskript.Compiler.Monad
 import Haskript.Compiler.Object
 import Haskript.Compiler.Utility
+import Haskript.Library
+import Haskript.Syntax
 
 pushVar :: String -> Word16 -> CompM [Instr]
 pushVar key offset = addScope offset $ compExpr (VarE key)
@@ -30,7 +32,8 @@ wrapExpr expr = do
         fvsLen = fromIntegral (length fvsSet)
         fvs = toList fvsSet
     fvsCode <- pushVars fvs
-    bcoPtr <- toBCOPtr 0 $ foldr withLocalS (compExpr expr) fvs
+    bcoPtr <- toBCOPtr (fromIntegral fvsLen)
+            $ foldr withLocalS (compExpr expr) fvs
     bcoIdx <- insertPtr bcoPtr
     pure $ [AllocAP fvsLen]
         ++ fvsCode
@@ -104,8 +107,12 @@ toBCO arity comp = do
 toBCOPtr :: Int -> CompM [Instr] -> CompM ResolvedBCOPtr
 toBCOPtr arity comp = ResolvedBCOPtrBCO <$> toBCO arity comp
 
-compile :: Expr -> Either String ResolvedBCO
-compile expr =
-    case runCompM emptyLocal emptyGlobal $ toBCO 0 (compExpr expr) of
+compile :: Lib -> Expr -> Either String ResolvedBCO
+compile lib expr =
+    let (keys, ptrs) = unzip lib
+        symbols = map GlobalS [0..]
+        local_ = emptyLocal { localSymbolTable = fromList (zip keys symbols) }
+        global = emptyGlobal { globalPtrs = emptySS `addListToSS` ptrs }
+     in case runCompM local_ global $ toBCO 0 (compExpr expr) of
         Left err       -> Left err
         Right (bco, _) -> Right bco
