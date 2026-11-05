@@ -3,7 +3,7 @@
 ## High Priority
 - [X] let expressions
 - [X] external haskell objects
-- [ ] case expressions
+- [X] case expressions
 - [ ] recursion
 - [ ] algebraic data types
 - [ ] example program

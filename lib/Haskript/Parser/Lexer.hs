@@ -2,6 +2,7 @@ module Haskript.Parser.Lexer
     ( Parser
     , space
     , parens
+    , braces
     , decimal
     , identifier
     , reservedId
@@ -33,12 +34,15 @@ lexeme = L.lexeme space
 parens :: Parser a -> Parser a
 parens = lexeme (C.char '(') `between` lexeme (C.char ')')
 
+braces :: Parser a -> Parser a
+braces = lexeme (C.char '{') `between` lexeme (C.char '}')
+
 decimal :: Parser Int
 decimal = lexeme (read <$> some C.digitChar)
 
 identifier :: Parser String
 identifier = try . lexeme $ do
-    x <- C.lowerChar
+    x <- C.letterChar
     xs <- many (C.alphaNumChar <|> C.char '_')
     if x : xs `elem` reservedIds
         then empty
@@ -51,7 +55,7 @@ reservedId key = lexeme $ do
     pure ()
 
 reservedIds :: [String]
-reservedIds = ["let", "in"]
+reservedIds = ["let", "in", "case"]
 
 opChar :: Parser Char
 opChar = oneOf (":!#$%&*+./<=>?@\\^|-~" :: String)

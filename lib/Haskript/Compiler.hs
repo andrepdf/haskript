@@ -15,11 +15,45 @@ import Haskript.Compiler.Utility
 import Haskript.Library
 import Haskript.Syntax
 
-pushVar :: String -> Word16 -> CompM [Instr]
-pushVar key offset = addScope offset $ compExpr (VarE key)
+compVar :: String -> Word16 -> CompM [Instr]
+compVar key offset = addScope offset $ compExpr (VarE key)
 
-pushVars :: [String] -> CompM [Instr]
-pushVars fvs = concat <$> traverse (uncurry pushVar) (zip fvs [1..])
+compVars :: [String] -> CompM [Instr]
+compVars fvs = concat <$> traverse (uncurry compVar) (zip fvs [1..])
+
+compAlt :: Alt -> CompM [Instr]
+compAlt (patt, expr) = do
+    case patt of
+        LitP _ -> undefined -- TODO
+        VarP key -> do
+            altCode <- withLocalS key (compExpr expr)
+            let keep = fromIntegral (stackFinalWords altCode)
+            pure (altCode ++ [Slide keep 1])
+        ConP _ patts -> do
+            let count = fromIntegral (length patts)
+                fvs = concatMap (toList . pattFVs) patts
+            altCode <- foldl (flip withLocalS) (compExpr expr) fvs
+            let keep = fromIntegral (stackFinalWords altCode)
+            pure $ [Unpack count] ++ altCode ++ [Slide keep (count + 1)]
+        WildP -> compExpr expr
+
+foldAlts :: [[Instr]] -> [Instr]
+foldAlts alts =
+    -- instructions always start with two `Slide` instructions followed by
+    -- one `TestLT` instruction (6 + 3 initial word offset)
+    [Slide 0 1, Slide 1 2] ++ go 1 9 alts
+    where
+        go :: Word16 -> Word16 -> [[Instr]] -> [Instr]
+        go tag off = \case
+            []         -> []
+            [alt]      -> alt
+            alt : rest ->
+                let count = wordCount alt
+                    off' = off + count + 1
+                 in [TestLT tag off']
+                 ++ alt
+                 ++ [Enter]
+                 ++ go (tag + 1) off' rest
 
 needsWrap :: Expr -> Bool
 needsWrap = \case
@@ -32,7 +66,7 @@ wrapExpr expr = do
     let fvsSet = exprFVs expr
         fvsLen = fromIntegral (length fvsSet)
         fvs = toList fvsSet
-    fvsCode <- pushVars fvs
+    fvsCode <- compVars fvs
     bcoPtr <- toBCOPtr (fromIntegral fvsLen)
             $ foldr withLocalS (compExpr expr) fvs
     bcoIdx <- insertPtr bcoPtr
@@ -62,7 +96,7 @@ compExpr = \case
                 pure [PushG bcoIdx]
             else do
                 -- has free variables: capture and push them into a PAP
-                fvsCode <- pushVars fvs
+                fvsCode <- compVars fvs
                 bcoPtr <- toBCOPtr (fromIntegral fvsLen + 1)
                          $ foldr withLocalS (compExpr body) (key : fvs)
                 bcoIdx <- insertPtr bcoPtr
@@ -85,6 +119,13 @@ compExpr = \case
                 bodyCode <- withLocalS key (compExpr body)
                 let keep = fromIntegral (stackFinalWords bodyCode)
                 pure $ bindCode ++ bodyCode ++ [Slide keep 1]
+    CaseE scr alts -> do
+        bcoPtr <- toBCOPtr 0 (foldAlts <$> traverse compAlt alts)
+        bcoIdx <- insertPtr bcoPtr
+        -- ensure the compiled scrutinee generates only 1 stack word
+        scrCode <- addScope 2
+                 $ if needsWrap scr then wrapExpr scr else compExpr scr
+        pure $ [PushAlts bcoIdx] ++ scrCode ++ [Enter]
 
 toBCO :: Int -> CompM [Instr] -> CompM ResolvedBCO
 toBCO arity comp = do

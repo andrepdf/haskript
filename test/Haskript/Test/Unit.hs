@@ -39,4 +39,8 @@ unitTests = testGroup "Unit Tests"
         $ "let x = (\\x -> 3) 2 in (\\x -> 5) x" `evalsTo` 5
     , testCase "(Let) Nested binding"
         $ "let x = (let y = 2 in (\\x -> 3) y) in (\\x -> 5) x" `evalsTo` 5
+    , testCase "(Case) Empty list"
+        $ "case [] { [] -> (\\x -> x) 2 ; [x] -> x }" `evalsTo` 2
+    , testCase "(Case) First element of list"
+        $ "case [3] { [] -> 2 ; [x] -> (\\x -> x) x }" `evalsTo` 3
     ]

@@ -7,6 +7,31 @@ import Text.Megaparsec hiding (parse)
 import Haskript.Parser.Lexer
 import Haskript.Syntax
 
+litP :: Parser Patt
+litP = LitP <$> decimal
+
+varP :: Parser Patt
+varP = VarP <$> identifier
+
+conP :: Parser Patt
+conP = do
+    con <- identifier
+    patts <- many pattern
+    pure (ConP con patts)
+
+wildP :: Parser Patt
+wildP = WildP <$ reservedId "_"
+
+listP :: Parser Patt
+listP = do
+    reservedOp "["
+    patts <- pattern `sepBy` reservedOp ","
+    reservedOp "]"
+    pure $ foldr (\x acc -> ConP ":" [x, acc]) (VarP "[]") patts
+
+pattern :: Parser Patt
+pattern = choice [litP, varP, conP, wildP, listP, parens pattern]
+
 litE :: Parser Expr
 litE = LitE <$> decimal
 
@@ -27,9 +52,16 @@ letE = do
     key : keys <- some identifier
     reservedOp "="
     bind <- expression
-    reservedId "in"
+    reservedId "in" <|> reservedOp ";"
     body <- expression
     pure $ LetE key (foldr LamE bind keys) body
+
+caseE :: Parser Expr
+caseE = do
+    reservedId "case"
+    scr <- expression
+    alts <- braces (alternative `sepEndBy1` reservedOp ";")
+    pure (CaseE scr alts)
 
 listE :: Parser Expr
 listE = do
@@ -38,8 +70,15 @@ listE = do
     reservedOp "]"
     pure $ foldr (AppE . AppE (VarE ":")) (VarE "[]") exprs
 
+alternative :: Parser Alt
+alternative = do
+    patt <- pattern
+    reservedOp "->"
+    expr <- expression
+    pure (patt, expr)
+
 atom :: Parser Expr
-atom = choice [litE, varE, lamE, letE, listE, parens expression]
+atom = choice [litE, varE, lamE, letE, caseE, listE, parens expression]
 
 term :: Parser Expr
 term = foldl1 AppE <$> some atom
