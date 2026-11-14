@@ -12,5 +12,5 @@ eval text =
         Left err   -> pure (Left err)
         Right expr ->
             case compile stdLib expr of
-                Left err  -> pure (Left err)
-                Right bco -> Right <$> evalBCO bco
+                Left err   -> pure (Left err)
+                Right bcos -> Right <$> evalBCOs bcos

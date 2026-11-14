@@ -1,4 +1,7 @@
-module Haskript.Compiler (compile, evalBCO) where
+module Haskript.Compiler
+    ( compile
+    , evalBCOs
+    ) where
 
 import Control.Monad.Except
 import Control.Monad.Reader
@@ -109,16 +112,26 @@ compExpr = \case
         lhsCode <- addScope 2 (compExpr lhs)
         pure $ rhsCode ++ [ApplyP] ++ lhsCode
     LetE key bind body -> do
-        -- ensure the compiled bind generates only 1 stack word
-        bindCode <- if needsWrap bind then wrapExpr bind else compExpr bind
-        case bindCode of
-            [PushG bcoIdx] -> do
-                bodyCode <- withGlobalS key bcoIdx (compExpr body)
+        let fvsSet = exprFVs bind
+        if key `elem` fvsSet
+            then do
+                bindPtr <- reserveBCO
+                bindIdx <- insertPtr bindPtr
+                bindBCO <- toBCO 0 $ withGlobalS key bindIdx (compExpr bind)
+                insertBCO bindBCO
+                bodyCode <- withGlobalS key bindIdx (compExpr body)
                 pure bodyCode
-            _ -> do
-                bodyCode <- withLocalS key (compExpr body)
-                let keep = fromIntegral (stackFinalWords bodyCode)
-                pure $ bindCode ++ bodyCode ++ [Slide keep 1]
+            else do
+                -- ensure the compiled bind generates only 1 stack word
+                bindCode <- if needsWrap bind then wrapExpr bind else compExpr bind
+                case bindCode of
+                    [PushG bcoIdx] -> do
+                        bodyCode <- withGlobalS key bcoIdx (compExpr body)
+                        pure bodyCode
+                    _ -> do
+                        bodyCode <- withLocalS key (compExpr body)
+                        let keep = fromIntegral (stackFinalWords bodyCode)
+                        pure $ bindCode ++ bodyCode ++ [Slide keep 1]
     CaseE scr alts -> do
         bcoPtr <- toBCOPtr 0 (foldAlts <$> traverse compAlt alts)
         bcoIdx <- insertPtr bcoPtr
@@ -129,11 +142,12 @@ compExpr = \case
 
 toBCO :: Int -> CompM [Instr] -> CompM ResolvedBCO
 toBCO arity comp = do
-    local_ <- ask
+    local' <- ask
     global <- get
-    case runCompM local_ global comp of
+    case runCompM local' global comp of
         Left err                -> throwError err
-        Right (instrs, global') ->
+        Right (instrs, global') -> do
+            put global'
             let instrs' =
                     if arity == 0
                         then instrs ++ [Enter]
@@ -149,12 +163,12 @@ toBCO arity comp = do
 toBCOPtr :: Int -> CompM [Instr] -> CompM ResolvedBCOPtr
 toBCOPtr arity comp = ResolvedBCOPtrBCO <$> toBCO arity comp
 
-compile :: Lib -> Expr -> Either String ResolvedBCO
+compile :: Lib -> Expr -> Either String [ResolvedBCO]
 compile lib expr =
     let (keys, ptrs) = unzip lib
         symbols = map GlobalS [0..]
-        local_ = emptyLocal { localSymbolTable = fromList (zip keys symbols) }
+        local' = emptyLocal { localSymbolTable = fromList (zip keys symbols) }
         global = emptyGlobal { globalPtrs = emptySS `addListToSS` ptrs }
-     in case runCompM local_ global $ toBCO 0 (compExpr expr) of
-        Left err       -> Left err
-        Right (bco, _) -> Right bco
+     in case runCompM local' global $ toBCO 0 (compExpr expr) of
+        Left err             -> Left err
+        Right (bco, global') -> Right $ bco : toList (globalBCOs global')

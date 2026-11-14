@@ -12,6 +12,8 @@ module Haskript.Compiler.Monad
     , lookupSymbol
     , insertLit
     , insertPtr
+    , insertBCO
+    , reserveBCO
     ) where
 
 import Control.Monad.Except
@@ -46,10 +48,11 @@ emptyLocal = Local mempty
 data Global = Global
     { globalLits :: !(Seq Word)
     , globalPtrs :: !(SizedSeq ResolvedBCOPtr)
+    , globalBCOs :: !(Seq ResolvedBCO)
     } deriving (Show)
 
 emptyGlobal :: Global
-emptyGlobal = Global mempty emptySS
+emptyGlobal = Global mempty emptySS mempty
 
 newtype CompM a = CompM
     { unCompM :: ReaderT Local (StateT Global (Except String)) a
@@ -63,26 +66,26 @@ newtype CompM a = CompM
         )
 
 runCompM :: Local -> Global -> CompM a -> Either String (a, Global)
-runCompM local_ global =
-    runExcept . flip runStateT global . flip runReaderT local_ . unCompM
+runCompM local' global =
+    runExcept . flip runStateT global . flip runReaderT local' . unCompM
 
 addScope :: Word16 -> CompM a -> CompM a
-addScope num = local $ \local_ ->
-    let symbolTable = localSymbolTable local_
-     in local_ { localSymbolTable = Map.map (addLocalS num) symbolTable }
+addScope num = local $ \local' ->
+    let symbolTable = localSymbolTable local'
+     in local' { localSymbolTable = Map.map (addLocalS num) symbolTable }
 
 withLocalS :: String -> CompM a -> CompM a
-withLocalS key = local $ \local_ ->
-    let symbolTable = localSymbolTable local_
-     in local_
+withLocalS key = local $ \local' ->
+    let symbolTable = localSymbolTable local'
+     in local'
         { localSymbolTable =
             Map.insert key (LocalS 0) $ Map.map (addLocalS 1) symbolTable
         }
 
 withGlobalS :: String -> Word16 -> CompM a -> CompM a
-withGlobalS key idx = local $ \local_ ->
-    let symbolTable = localSymbolTable local_
-     in local_ { localSymbolTable = Map.insert key (GlobalS idx) symbolTable }
+withGlobalS key idx = local $ \local' ->
+    let symbolTable = localSymbolTable local'
+     in local' { localSymbolTable = Map.insert key (GlobalS idx) symbolTable }
 
 lookupSymbol :: String -> CompM Symbol
 lookupSymbol key = do
@@ -108,3 +111,12 @@ insertPtr ptr = do
     let idx = length ptrs
     modify $ \global -> global { globalPtrs = ptrs `addToSS` ptr }
     pure (fromIntegral idx)
+
+insertBCO :: ResolvedBCO -> CompM ()
+insertBCO bco = modify $ \global ->
+    global { globalBCOs = (globalBCOs global) |> bco }
+
+reserveBCO :: CompM ResolvedBCOPtr
+reserveBCO = do
+    bcos <- gets globalBCOs
+    pure $ ResolvedBCORef $ fromIntegral (length bcos) + 1

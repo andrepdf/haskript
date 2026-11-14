@@ -1,6 +1,6 @@
 module Haskript.Compiler.Object
     ( makeBCO
-    , evalBCO
+    , evalBCOs
     ) where
 
 import Data.Array.Base
@@ -34,8 +34,10 @@ makeBCO arity instrs bitmap lits ptrs =
         , resolvedBCOPtrs   = ptrs
         }
 
-evalBCO :: ResolvedBCO -> IO a
-evalBCO bco = do
-    [href] <- createBCOs [bco]
-    hval <- localRef href
-    pure (unsafeCoerce# hval :: a)
+evalBCOs :: [ResolvedBCO] -> IO a
+evalBCOs bcos =
+    createBCOs bcos >>= \case
+        []       -> error "main not found"
+        href : _ -> do
+            hval <- localRef href
+            pure (unsafeCoerce# hval :: a)

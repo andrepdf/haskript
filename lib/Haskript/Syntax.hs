@@ -40,7 +40,7 @@ exprFVs = \case
     VarE key           -> Set.singleton key
     LamE key body      -> Set.delete key (exprFVs body)
     AppE lhs rhs       -> exprFVs lhs `Set.union` exprFVs rhs
-    LetE key bind body -> exprFVs bind `Set.union` Set.delete key (exprFVs body)
+    LetE key bind body -> Set.delete key (exprFVs bind `Set.union` exprFVs body)
     CaseE scr alts     -> exprFVs scr `Set.union` Set.unions (map altFVs alts)
 
 type Alt = (Patt, Expr)
