@@ -29,8 +29,18 @@ listP = do
     reservedOp "]"
     pure $ foldr (\x acc -> ConP ":" [x, acc]) (VarP "[]") patts
 
+consP :: Parser Patt
+consP = try $ do
+    lhs <- patternAtom
+    reservedOp ":"
+    rhs <- pattern
+    pure (ConP ":" [lhs, rhs])
+
+patternAtom :: Parser Patt
+patternAtom = choice [litP, varP, conP, wildP, listP, parens pattern]
+
 pattern :: Parser Patt
-pattern = choice [litP, varP, conP, wildP, listP, parens pattern]
+pattern = choice [consP, patternAtom]
 
 litE :: Parser Expr
 litE = LitE <$> decimal
