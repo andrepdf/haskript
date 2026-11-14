@@ -48,7 +48,12 @@ unitTests = testGroup "Unit Tests"
     , testCase "(Let-Case) Free variable"
         $ "let f xs y = case xs { [] -> y ; [x] -> x } in f [] 2" `evalsTo` 2
     , testCase "(Recursion) List length"
-        $ "let len xs = case xs { [] -> 0 ; y : ys -> 1 + len ys } in len [2,3,5]" `evalsTo` 3
+        $ "let len xs = case xs { [] -> 0 ; y : ys -> 1 + len ys } \
+        \   in len [2,3,5]" `evalsTo` 3
     , testCase "(Recursion) List sum"
-        $ "let sum xs = case xs { [] -> 0 ; y : ys -> y + sum ys } in sum [2,3,5,7]" `evalsTo` 17
+        $ "let sum xs = case xs { [] -> 0 ; y : ys -> y + sum ys } \
+        \   in sum [2,3,5,7]" `evalsTo` 17
+    , testCase "(Recursion) Fold Right"
+        $ "let foldr f acc xs = case xs { [] -> acc ; y : ys -> f y (foldr f acc ys) } \
+        \   in foldr (\\x acc -> x + acc) 0 [2,3,5,7]" `evalsTo` 17
     ]
