@@ -4,7 +4,7 @@
 - [X] let expressions
 - [X] external haskell objects
 - [X] case expressions
-- [ ] recursion
+- [X] recursion
 - [ ] algebraic data types
 - [ ] example program
 

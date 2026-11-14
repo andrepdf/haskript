@@ -1,5 +1,6 @@
 module Haskript.Compiler.Monad
     ( Symbol(..)
+    , isLocalS
     , Local(..)
     , emptyLocal
     , Global(..)
@@ -8,6 +9,7 @@ module Haskript.Compiler.Monad
     , runCompM
     , addScope
     , withLocalS
+    , withNewLocalS
     , withGlobalS
     , lookupSymbol
     , insertLit
@@ -32,6 +34,11 @@ data Symbol
     = LocalS  !Word16
     | GlobalS !Word16
     deriving (Eq, Show)
+
+isLocalS :: Symbol -> Bool
+isLocalS = \case
+    LocalS _ -> True
+    _        -> False
 
 addLocalS :: Word16 -> Symbol -> Symbol
 addLocalS num = \case
@@ -74,8 +81,13 @@ addScope num = local $ \local' ->
     let symbolTable = localSymbolTable local'
      in local' { localSymbolTable = Map.map (addLocalS num) symbolTable }
 
-withLocalS :: String -> CompM a -> CompM a
-withLocalS key = local $ \local' ->
+withLocalS :: String -> Word16 -> CompM a -> CompM a
+withLocalS key off = local $ \local' ->
+    let symbolTable = localSymbolTable local'
+     in local' { localSymbolTable = Map.insert key (LocalS off) symbolTable }
+
+withNewLocalS :: String -> CompM a -> CompM a
+withNewLocalS key = local $ \local' ->
     let symbolTable = localSymbolTable local'
      in local'
         { localSymbolTable =

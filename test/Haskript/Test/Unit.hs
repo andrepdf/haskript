@@ -43,4 +43,12 @@ unitTests = testGroup "Unit Tests"
         $ "case [] { [] -> (\\x -> x) 2 ; [x] -> x }" `evalsTo` 2
     , testCase "(Case) First element of list"
         $ "case [3] { [] -> 2 ; [x] -> (\\x -> x) x }" `evalsTo` 3
+    , testCase "(Let-Case) First element of list"
+        $ "let f xs = case xs { [] -> 5 ; [x] -> x } in f [2,3]" `evalsTo` 2
+    , testCase "(Let-Case) Free variable"
+        $ "let f xs y = case xs { [] -> y ; [x] -> x } in f [] 2" `evalsTo` 2
+    , testCase "(Recursion) List length"
+        $ "let len xs = case xs { [] -> 0 ; y : ys -> 1 + len ys } in len [2,3,5]" `evalsTo` 3
+    , testCase "(Recursion) List sum"
+        $ "let sum xs = case xs { [] -> 0 ; y : ys -> y + sum ys } in sum [2,3,5,7]" `evalsTo` 17
     ]

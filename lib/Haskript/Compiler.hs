@@ -3,6 +3,7 @@ module Haskript.Compiler
     , evalBCOs
     ) where
 
+import Control.Monad
 import Control.Monad.Except
 import Control.Monad.Reader
 import Control.Monad.State
@@ -21,24 +22,27 @@ import Haskript.Syntax
 compVar :: String -> Word16 -> CompM [Instr]
 compVar key offset = addScope offset $ compExpr (VarE key)
 
-compVars :: [String] -> CompM [Instr]
-compVars fvs = concat <$> traverse (uncurry compVar) (zip fvs [1..])
+compVars :: [String] -> [Word16] -> CompM [Instr]
+compVars fvs offsets = concat <$> traverse (uncurry compVar) (zip fvs offsets)
 
-compAlt :: Alt -> CompM [Instr]
-compAlt (patt, expr) = do
+compAlt :: Word16 -> Alt -> CompM [Instr]
+compAlt fvsLen (patt, expr) = do
     case patt of
         LitP _ -> undefined -- TODO
         VarP key -> do
-            altCode <- withLocalS key (compExpr expr)
+            altCode <- withLocalS key 0 (compExpr expr)
             let keep = fromIntegral (stackFinalWords altCode)
-            pure (altCode ++ [Slide keep 1])
+            pure (altCode ++ [Slide keep (fvsLen + 1)])
         ConP _ patts -> do
             let count = fromIntegral (length patts)
                 fvs = concatMap (toList . pattFVs) patts
-            altCode <- foldl (flip withLocalS) (compExpr expr) fvs
+            altCode <- foldl (flip withNewLocalS) (compExpr expr) fvs
             let keep = fromIntegral (stackFinalWords altCode)
-            pure $ [Unpack count] ++ altCode ++ [Slide keep (count + 1)]
-        WildP -> compExpr expr
+            pure $ [Unpack count] ++ altCode ++ [Slide keep (fvsLen + count + 1)]
+        WildP -> do
+            altCode <- compExpr expr
+            let keep = fromIntegral (stackFinalWords altCode)
+            pure $ altCode ++ [Slide keep (fvsLen + 1)]
 
 foldAlts :: [[Instr]] -> [Instr]
 foldAlts alts =
@@ -69,9 +73,9 @@ wrapExpr expr = do
     let fvsSet = exprFVs expr
         fvsLen = fromIntegral (length fvsSet)
         fvs = toList fvsSet
-    fvsCode <- compVars fvs
+    fvsCode <- compVars fvs [1..]
     bcoPtr <- toBCOPtr (fromIntegral fvsLen)
-            $ foldr withLocalS (compExpr expr) fvs
+            $ foldr withNewLocalS (compExpr expr) fvs
     bcoIdx <- insertPtr bcoPtr
     pure $ [AllocAP fvsLen]
         ++ fvsCode
@@ -94,14 +98,14 @@ compExpr = \case
         if null fvs
             then do
                 -- no free variables: compile BCO directly
-                bcoPtr <- toBCOPtr 1 $ withLocalS key (compExpr body)
+                bcoPtr <- toBCOPtr 1 $ withNewLocalS key (compExpr body)
                 bcoIdx <- insertPtr bcoPtr
                 pure [PushG bcoIdx]
             else do
                 -- has free variables: capture and push them into a PAP
-                fvsCode <- compVars fvs
+                fvsCode <- compVars fvs [1..]
                 bcoPtr <- toBCOPtr (fromIntegral fvsLen + 1)
-                         $ foldr withLocalS (compExpr body) (key : fvs)
+                         $ foldr withNewLocalS (compExpr body) (key : fvs)
                 bcoIdx <- insertPtr bcoPtr
                 pure $ [AllocPAP 1 fvsLen]
                     ++ fvsCode
@@ -129,16 +133,22 @@ compExpr = \case
                         bodyCode <- withGlobalS key bcoIdx (compExpr body)
                         pure bodyCode
                     _ -> do
-                        bodyCode <- withLocalS key (compExpr body)
+                        bodyCode <- withNewLocalS key (compExpr body)
                         let keep = fromIntegral (stackFinalWords bodyCode)
                         pure $ bindCode ++ bodyCode ++ [Slide keep 1]
     CaseE scr alts -> do
-        bcoPtr <- toBCOPtr 0 (foldAlts <$> traverse compAlt alts)
+        let fvsSet = mconcat (map altFVs alts)
+        fvs <- filterM (fmap isLocalS . lookupSymbol) (toList fvsSet)
+        let fvsLen = fromIntegral (length fvs)
+        fvsCode <- compVars fvs [0..]
+        bcoPtr <- foldr (uncurry withLocalS)
+                  (toBCOPtr 0 (foldAlts <$> traverse (compAlt fvsLen) alts))
+                $ zip fvs (reverse [1..fvsLen])
         bcoIdx <- insertPtr bcoPtr
         -- ensure the compiled scrutinee generates only 1 stack word
-        scrCode <- addScope 2
+        scrCode <- addScope (fvsLen + 2)
                  $ if needsWrap scr then wrapExpr scr else compExpr scr
-        pure $ [PushAlts bcoIdx] ++ scrCode ++ [Enter]
+        pure $ fvsCode ++ [PushAlts bcoIdx] ++ scrCode
 
 toBCO :: Int -> CompM [Instr] -> CompM ResolvedBCO
 toBCO arity comp = do
