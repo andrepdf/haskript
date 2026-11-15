@@ -69,7 +69,7 @@ caseE :: Parser Expr
 caseE = do
     reservedId "case"
     scr <- expression
-    alts <- braces (alternative `sepEndBy1` reservedOp ";")
+    alts <- braces (alternative `sepEndBy1` reservedOp "|")
     pure (CaseE scr alts)
 
 listE :: Parser Expr

@@ -40,22 +40,22 @@ unitTests = testGroup "Unit Tests"
     , testCase "(Let) Nested binding"
         $ "x = (y = 2 ; (_ x = 3) y) ; (_ x = 5) x" `evalsTo` 5
     , testCase "(Case) Empty list"
-        $ "case [] { [] = (_ x = x) 2 ; [x] = x }" `evalsTo` 2
+        $ "case [] { [] = (_ x = x) 2 | [x] = x }" `evalsTo` 2
     , testCase "(Case) First element of list"
-        $ "case [3] { [] = 2 ; [x] = (_ x = x) x }" `evalsTo` 3
+        $ "case [3] { [] = 2 | [x] = (_ x = x) x }" `evalsTo` 3
     , testCase "(Let-Case) First element of list"
-        $ "f xs = case xs { [] = 5 ; [x] = x }; \
+        $ "f xs = case xs { [] = 5 | [x] = x }; \
         \  f [2,3]" `evalsTo` 2
     , testCase "(Let-Case) Free variable"
-        $ "f xs y = case xs { [] = y ; [x] = x }; \
+        $ "f xs y = case xs { [] = y | [x] = x }; \
         \  f [] 2" `evalsTo` 2
     , testCase "(Recursion) List length"
-        $ "len xs = case xs { [] = 0 ; y : ys = 1 + len ys }; \
+        $ "len xs = case xs { [] = 0 | y : ys = 1 + len ys }; \
         \  len [2,3,5]" `evalsTo` 3
     , testCase "(Recursion) List sum"
-        $ "sum xs = case xs { [] = 0 ; y : ys = y + sum ys }; \
+        $ "sum xs = case xs { [] = 0 | y : ys = y + sum ys }; \
         \  sum [2,3,5,7]" `evalsTo` 17
     , testCase "(Recursion) Fold Right"
-        $ "foldr f acc xs = case xs { [] = acc ; y : ys = f y (foldr f acc ys) }; \
+        $ "foldr f acc xs = case xs { [] = acc | y : ys = f y (foldr f acc ys) }; \
         \  foldr (_ x acc = x + acc) 0 [2,3,5,7]" `evalsTo` 17
     ]
