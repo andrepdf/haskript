@@ -49,20 +49,19 @@ varE :: Parser Expr
 varE = VarE <$> identifier
 
 lamE :: Parser Expr
-lamE = do
-    reservedOp "\\"
+lamE = parens $ do
+    reservedOp "_"
     keys <- some identifier
-    reservedOp "->"
+    reservedOp "="
     body <- expression
     pure (foldr LamE body keys)
 
 letE :: Parser Expr
 letE = do
-    reservedId "let"
     key : keys <- some identifier
     reservedOp "="
     bind <- expression
-    reservedId "in" <|> reservedOp ";"
+    reservedOp ";"
     body <- expression
     pure $ LetE key (foldr LamE bind keys) body
 
@@ -83,12 +82,12 @@ listE = do
 alternative :: Parser Alt
 alternative = do
     patt <- pattern
-    reservedOp "->"
+    reservedOp "="
     expr <- expression
     pure (patt, expr)
 
 atom :: Parser Expr
-atom = choice [litE, varE, lamE, letE, caseE, listE, parens expression]
+atom = choice [try letE, litE, varE, try lamE, caseE, listE, parens expression]
 
 term :: Parser Expr
 term = foldl1 AppE <$> some atom

@@ -55,7 +55,7 @@ sum (Cons 2 (Cons 3 Nil))
 ## Conditional Guards
 
 ```haskript
-let abs x = case { x < 0 = -x | _ = x }
+abs x = case { x < 0 = -x | _ = x }
 abs (-2)
 # result: 2
 ```

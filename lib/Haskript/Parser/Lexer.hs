@@ -55,7 +55,7 @@ reservedId key = lexeme $ do
     pure ()
 
 reservedIds :: [String]
-reservedIds = ["let", "in", "case"]
+reservedIds = ["case"]
 
 opChar :: Parser Char
 opChar = oneOf (":!#$%&*+./<=>?@\\^|-~" :: String)
