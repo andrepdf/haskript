@@ -1,0 +1,29 @@
+cabal-version:      3.16
+name:               haskript-parser
+version:            0.1.0.0
+author:             André Figueiredo
+maintainer:         pfandre27@gmail.com
+
+common warnings
+    ghc-options:        -Wall
+                        -Wcompat
+
+library
+    import:             warnings
+    hs-source-dirs:     lib
+
+    default-language:   Haskell2010
+
+    build-depends:      base,
+
+    exposed-modules:    Haskript.Core
+
+test-suite haskript-core-test
+    import:             warnings
+    hs-source-dirs:     test
+    main-is:            Main.hs
+
+    default-language:   Haskell2010
+
+    build-depends:      base,
+                        haskript-core,

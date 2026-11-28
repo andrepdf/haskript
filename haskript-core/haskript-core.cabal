@@ -1,0 +1,40 @@
+cabal-version:      3.16
+name:               haskript-core
+version:            0.1.0.0
+author:             André Figueiredo
+maintainer:         pfandre27@gmail.com
+
+common warnings
+    ghc-options:        -Wall
+                        -Wcompat
+
+library
+    import:             warnings
+    hs-source-dirs:     lib
+
+    default-language:   Haskell2010
+
+    build-depends:      array,
+                        base,
+                        containers,
+                        ghc-boot,
+                        ghci,
+                        mtl,
+
+    exposed-modules:    Haskript.Core
+    other-modules:      Haskript.Compiler
+                        Haskript.Compiler.Bytecode
+                        Haskript.Compiler.Monad
+                        Haskript.Compiler.Object
+                        Haskript.Compiler.Utility
+                        Haskript.Syntax
+
+test-suite haskript-core-test
+    import:             warnings
+    hs-source-dirs:     test
+    main-is:            Main.hs
+
+    default-language:   Haskell2010
+
+    build-depends:      base,
+                        haskript-core,
