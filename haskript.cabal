@@ -13,30 +13,15 @@ library
     hs-source-dirs:     lib
 
     default-language:   GHC2024
-    default-extensions: OverloadedStrings
-                        MagicHash
-                        UnboxedTuples
+    default-extensions: MagicHash
+                        OverloadedStrings
 
-    build-depends:      array,
-                        base,
-                        containers,
-                        ghc-boot,
-                        ghci,
-                        megaparsec,
-                        mtl,
-                        parser-combinators,
-                        text
+    build-depends:      base,
+                        haskript-core,
+                        haskript-parser,
+                        text,
 
     exposed-modules:    Haskript
-                        Haskript.Syntax
-                        Haskript.Parser
-                        Haskript.Parser.Lexer
-                        Haskript.Compiler
-                        Haskript.Compiler.Bytecode
-                        Haskript.Compiler.Monad
-                        Haskript.Compiler.Object
-                        Haskript.Compiler.Utility
-                        Haskript.Library
 
 test-suite haskript-test
     import:             warnings
@@ -51,7 +36,7 @@ test-suite haskript-test
                         haskript,
                         tasty,
                         tasty-hunit,
-                        text
+                        text,
 
     other-modules:      Haskript.Test.Unit
 
@@ -66,4 +51,4 @@ executable haskript-repl
                         haskeline,
                         haskript,
                         recover-rtti,
-                        text
+                        text,

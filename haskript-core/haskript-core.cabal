@@ -1,0 +1,44 @@
+cabal-version:      3.16
+name:               haskript-core
+version:            0.1.0.0
+author:             André Figueiredo
+maintainer:         pfandre27@gmail.com
+
+common warnings
+    ghc-options:        -Wall
+                        -Wcompat
+
+library
+    import:             warnings
+    hs-source-dirs:     lib
+
+    default-language:   GHC2024
+    default-extensions: OverloadedStrings
+                        MagicHash
+                        UnboxedTuples
+
+    build-depends:      array,
+                        base,
+                        containers,
+                        ghc-boot,
+                        ghci,
+                        mtl,
+
+    exposed-modules:    Haskript.Core
+                        Haskript.Syntax
+    other-modules:      Haskript.Compiler
+                        Haskript.Compiler.Bytecode
+                        Haskript.Compiler.Monad
+                        Haskript.Compiler.Object
+                        Haskript.Compiler.Utility
+                        Haskript.Library
+
+test-suite haskript-core-test
+    import:             warnings
+    hs-source-dirs:     test
+    main-is:            Main.hs
+
+    default-language:   GHC2024
+
+    build-depends:      base,
+                        haskript-core,

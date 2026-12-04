@@ -1,0 +1,35 @@
+cabal-version:      3.16
+name:               haskript-parser
+version:            0.1.0.0
+author:             André Figueiredo
+maintainer:         pfandre27@gmail.com
+
+common warnings
+    ghc-options:        -Wall
+                        -Wcompat
+
+library
+    import:             warnings
+    hs-source-dirs:     lib
+
+    default-language:   GHC2024
+    default-extensions: OverloadedStrings
+
+    build-depends:      base,
+                        haskript-core,
+                        megaparsec,
+                        parser-combinators,
+                        text,
+
+    exposed-modules:    Haskript.Parser
+                        Haskript.Parser.Lexer
+
+test-suite haskript-parser-test
+    import:             warnings
+    hs-source-dirs:     test
+    main-is:            Main.hs
+
+    default-language:   GHC2024
+
+    build-depends:      base,
+                        haskript-parser,

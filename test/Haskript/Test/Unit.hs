@@ -9,7 +9,7 @@ import Haskript
 evalsTo :: Text -> Int -> Assertion
 evalsTo script expected = do
     result <- eval script
-    result @?= Right expected
+    result @?= expected
 
 unitTests :: TestTree
 unitTests = testGroup "Unit Tests"

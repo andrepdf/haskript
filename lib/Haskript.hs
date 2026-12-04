@@ -1,16 +1,15 @@
 module Haskript (eval) where
 
 import Data.Text (Text)
+import GHC.Exts (unsafeCoerce#)
 
-import Haskript.Compiler
-import Haskript.Library
-import Haskript.Parser
+import Haskript.Core qualified as C
+import Haskript.Parser (parse)
 
-eval :: Text -> IO (Either String a)
+eval :: Text -> IO a
 eval text =
     case parse text of
-        Left err   -> pure (Left err)
-        Right expr ->
-            case compile stdLib expr of
-                Left err   -> pure (Left err)
-                Right bcos -> Right <$> evalBCOs bcos
+        Left err   -> error err
+        Right expr -> do
+            hval <- C.eval expr
+            pure (unsafeCoerce# hval)

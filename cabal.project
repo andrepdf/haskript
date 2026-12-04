@@ -1,0 +1,5 @@
+packages: .
+          haskript-core
+          haskript-parser
+
+tests: True
