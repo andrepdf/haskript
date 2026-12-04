@@ -22,9 +22,8 @@ loop acc =
                     if T.null script
                         then pure ()
                         else do
-                            liftIO (eval script) >>= \case
-                                Left err  -> outputStrLn err
-                                Right res -> outputStrLn (anythingToString res)
+                            res <- liftIO (eval script)
+                            outputStrLn (anythingToString res)
                     loop T.empty
                 else loop (acc <> line)
 

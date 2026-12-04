@@ -12,7 +12,10 @@ library
     import:             warnings
     hs-source-dirs:     lib
 
-    default-language:   Haskell2010
+    default-language:   GHC2024
+    default-extensions: OverloadedStrings
+                        MagicHash
+                        UnboxedTuples
 
     build-depends:      array,
                         base,
@@ -22,19 +25,20 @@ library
                         mtl,
 
     exposed-modules:    Haskript.Core
+                        Haskript.Syntax
     other-modules:      Haskript.Compiler
                         Haskript.Compiler.Bytecode
                         Haskript.Compiler.Monad
                         Haskript.Compiler.Object
                         Haskript.Compiler.Utility
-                        Haskript.Syntax
+                        Haskript.Library
 
 test-suite haskript-core-test
     import:             warnings
     hs-source-dirs:     test
     main-is:            Main.hs
 
-    default-language:   Haskell2010
+    default-language:   GHC2024
 
     build-depends:      base,
                         haskript-core,

@@ -12,9 +12,14 @@ library
     import:             warnings
     hs-source-dirs:     lib
 
-    default-language:   Haskell2010
+    default-language:   GHC2024
+    default-extensions: MagicHash
+                        OverloadedStrings
 
     build-depends:      base,
+                        haskript-core,
+                        haskript-parser,
+                        text,
 
     exposed-modules:    Haskript
 
@@ -22,18 +27,28 @@ test-suite haskript-test
     import:             warnings
     hs-source-dirs:     test
     main-is:            Main.hs
+    type:               exitcode-stdio-1.0
 
-    default-language:   Haskell2010
+    default-language:   GHC2024
+    default-extensions: OverloadedStrings
 
     build-depends:      base,
                         haskript,
+                        tasty,
+                        tasty-hunit,
+                        text,
+
+    other-modules:      Haskript.Test.Unit
 
 executable haskript-repl
     import:             warnings
     hs-source-dirs:     repl
     main-is:            Main.hs
 
-    default-language:   Haskell2010
+    default-language:   GHC2024
 
     build-depends:      base,
+                        haskeline,
                         haskript,
+                        recover-rtti,
+                        text,
